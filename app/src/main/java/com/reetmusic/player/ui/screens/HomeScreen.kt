@@ -1,13 +1,16 @@
 package com.reetmusic.player.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,22 +25,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +55,8 @@ import com.reetmusic.player.ui.components.EmptyLibraryCard
 import com.reetmusic.player.ui.components.GlassCard
 import com.reetmusic.player.ui.components.GlassIconButton
 import com.reetmusic.player.ui.components.GlassSectionHeader
+import com.reetmusic.player.ui.components.JellyGlassButton
+import com.reetmusic.player.ui.components.LiquidGlassSurface
 import com.reetmusic.player.ui.components.ReetBrandEmblem
 import com.reetmusic.player.ui.components.SongArtwork
 import com.reetmusic.player.ui.components.formatDuration
@@ -67,6 +75,8 @@ fun HomeScreen(
     featuredPlaylists: List<PlaylistInfo>,
     isScanning: Boolean,
     hasPermission: Boolean,
+    isLightTheme: Boolean,
+    onToggleLightTheme: (Boolean) -> Unit,
     onRequestPermission: () -> Unit,
     onRescan: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -83,10 +93,10 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 160.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 170.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        // Branded Header
+        // Branded Liquid Glass Header
         item {
             Row(
                 modifier = Modifier
@@ -103,7 +113,7 @@ fun HomeScreen(
                             text = "REET MUSIC",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = ReetColors.TextPrimary
+                            color = glassPalette.textPrimary
                         )
                         Text(
                             text = "Feel Every Beat. Your Music, Your World.",
@@ -113,29 +123,37 @@ fun HomeScreen(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassIconButton(onClick = onOpenSearch) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GlassIconButton(onClick = { onToggleLightTheme(!isLightTheme) }, size = 38.dp) {
+                        Icon(
+                            imageVector = if (isLightTheme) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                            contentDescription = "Toggle Light or Dark Glass",
+                            tint = glassPalette.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    GlassIconButton(onClick = onOpenSearch, size = 38.dp) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = "Search music",
-                            tint = ReetColors.TextPrimary,
-                            modifier = Modifier.size(20.dp)
+                            tint = glassPalette.textPrimary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    GlassIconButton(onClick = onOpenEqualizer) {
+                    GlassIconButton(onClick = onOpenEqualizer, size = 38.dp) {
                         Icon(
                             imageVector = Icons.Rounded.Equalizer,
                             contentDescription = "Equalizer",
                             tint = glassPalette.accent,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    GlassIconButton(onClick = onOpenSettings) {
+                    GlassIconButton(onClick = onOpenSettings, size = 38.dp) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = "Settings",
-                            tint = ReetColors.TextPrimary,
-                            modifier = Modifier.size(20.dp)
+                            tint = glassPalette.textPrimary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -153,7 +171,7 @@ fun HomeScreen(
                 )
             }
         } else {
-            // Quick Play / Shuffle Banner
+            // Jelly Glass Quick Play / Shuffle Mix
             item {
                 Row(
                     modifier = Modifier
@@ -161,14 +179,19 @@ fun HomeScreen(
                         .padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GlassCard(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(18.dp),
-                        highlighted = true,
-                        onClick = { onPlaySongList(allSongs, 0, false) }
+                    JellyGlassButton(
+                        onClick = { onPlaySongList(allSongs, 0, false) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(64.dp),
+                        cornerRadius = 22.dp,
+                        tintColor = glassPalette.accent,
+                        highlighted = true
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -178,19 +201,25 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text("Play All", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
-                                Text("${allSongs.size} offline tracks", style = MaterialTheme.typography.labelSmall, color = ReetColors.TextSecondary)
+                                Text("Play All", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
+                                Text("${allSongs.size} offline tracks", style = MaterialTheme.typography.labelSmall, color = glassPalette.textSecondary)
                             }
                         }
                     }
 
-                    GlassCard(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(18.dp),
-                        onClick = { onPlaySongList(allSongs, (allSongs.indices).random(), true) }
+                    JellyGlassButton(
+                        onClick = { onPlaySongList(allSongs, (allSongs.indices).random(), true) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(64.dp),
+                        cornerRadius = 22.dp,
+                        tintColor = glassPalette.accentSecondary,
+                        highlighted = false
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -200,8 +229,8 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text("Shuffle Mix", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
-                                Text("Instant vibe", style = MaterialTheme.typography.labelSmall, color = ReetColors.TextSecondary)
+                                Text("Shuffle Mix", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
+                                Text("Instant vibe", style = MaterialTheme.typography.labelSmall, color = glassPalette.textSecondary)
                             }
                         }
                     }
@@ -209,7 +238,7 @@ fun HomeScreen(
             }
         }
 
-        // Continue Listening Hero Card
+        // Continue Listening Hero Card (Album Art Tinted Liquid Glass)
         if (continueListeningSong != null) {
             item {
                 val isCurrent = playbackState.currentSong?.id == continueListeningSong.id
@@ -217,17 +246,26 @@ fun HomeScreen(
                     (playbackState.positionMs.toFloat() / playbackState.durationMs.toFloat()).coerceIn(0f, 1f)
                 } else 0f
 
+                val heroTint by animateColorAsState(
+                    targetValue = glassPalette.dynamicArtTint ?: glassPalette.accent,
+                    animationSpec = tween(550),
+                    label = "continueCardTint"
+                )
+
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassSectionHeader(
                         title = "Continue Listening",
                         subtitle = if (isCurrent && playbackState.isPlaying) "Playing right now" else "Pick up where you left off"
                     )
-                    GlassCard(
+                    LiquidGlassSurface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp),
-                        shape = RoundedCornerShape(24.dp),
+                        cornerRadius = 26.dp,
+                        tintColor = heroTint,
+                        tintAlpha = 0.24f,
                         highlighted = true,
+                        elevation = 14.dp,
                         onClick = {
                             if (isCurrent) {
                                 onOpenNowPlaying()
@@ -247,7 +285,7 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Surface(
-                                        color = glassPalette.accent.copy(alpha = 0.16f),
+                                        color = heroTint.copy(alpha = 0.18f),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
@@ -261,20 +299,20 @@ fun HomeScreen(
                                     Text(
                                         text = continueListeningSong.title,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = ReetColors.TextPrimary,
+                                        color = glassPalette.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${continueListeningSong.artist} • ${continueListeningSong.album}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = ReetColors.TextSecondary,
+                                        color = glassPalette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Surface(
+                                JellyGlassButton(
                                     onClick = {
                                         if (isCurrent) onTogglePlayPause()
                                         else {
@@ -282,30 +320,35 @@ fun HomeScreen(
                                             onPlaySongList(allSongs, idx, false)
                                         }
                                     },
-                                    shape = CircleShape,
-                                    color = glassPalette.accent,
-                                    modifier = Modifier.size(46.dp)
+                                    modifier = Modifier.size(48.dp),
+                                    cornerRadius = 24.dp,
+                                    tintColor = heroTint,
+                                    highlighted = true
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isCurrent && playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                            contentDescription = "Play or Pause",
-                                            tint = ReetColors.DeepNavy
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = if (isCurrent && playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = "Play or Pause",
+                                        tint = glassPalette.textPrimary
+                                    )
                                 }
                             }
                             if (isCurrent && playbackState.durationMs > 0) {
                                 Spacer(modifier = Modifier.height(12.dp))
-                                LinearProgressIndicator(
-                                    progress = { progress },
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(4.dp)
-                                        .clip(CircleShape),
-                                    color = glassPalette.accent,
-                                    trackColor = Color.White.copy(alpha = 0.12f)
-                                )
+                                        .height(5.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.14f))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(progress)
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(Brush.horizontalGradient(listOf(heroTint, glassPalette.accentGlow)))
+                                    )
+                                }
                             }
                         }
                     }
@@ -341,7 +384,7 @@ fun HomeScreen(
                                             cornerRadius = 16.dp
                                         )
                                         Surface(
-                                            color = ReetColors.DeepNavy.copy(alpha = 0.72f),
+                                            color = Color(0xB8081020),
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
@@ -361,7 +404,7 @@ fun HomeScreen(
                                                 Text(
                                                     text = "${playlist.songCount}",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = ReetColors.TextPrimary
+                                                    color = Color.White
                                                 )
                                             }
                                         }
@@ -370,14 +413,14 @@ fun HomeScreen(
                                     Text(
                                         text = playlist.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = ReetColors.TextPrimary,
+                                        color = glassPalette.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = playlist.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = ReetColors.TextSecondary,
+                                        color = glassPalette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -483,14 +526,14 @@ fun HomeScreen(
                                         Text(
                                             text = song.title,
                                             style = MaterialTheme.typography.bodyLarge,
-                                            color = ReetColors.TextPrimary,
+                                            color = glassPalette.textPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = song.artist,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = ReetColors.TextSecondary,
+                                            color = glassPalette.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -551,6 +594,7 @@ private fun HorizontalSongCard(
     onClick: () -> Unit,
     badgeIcon: (@Composable () -> Unit)? = null
 ) {
+    val glassPalette = LocalReetGlassPalette.current
     GlassCard(
         modifier = Modifier.width(142.dp),
         shape = RoundedCornerShape(20.dp),
@@ -567,7 +611,7 @@ private fun HorizontalSongCard(
                 )
                 if (badgeIcon != null) {
                     Surface(
-                        color = ReetColors.DeepNavy.copy(alpha = 0.72f),
+                        color = Color(0xB8081020),
                         shape = CircleShape,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -581,14 +625,14 @@ private fun HorizontalSongCard(
             Text(
                 text = song.title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = ReetColors.TextPrimary,
+                color = glassPalette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${song.artist} • ${formatDuration(song.durationMs)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = ReetColors.TextSecondary,
+                color = glassPalette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

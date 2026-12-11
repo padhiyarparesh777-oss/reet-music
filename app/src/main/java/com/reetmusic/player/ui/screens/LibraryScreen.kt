@@ -147,7 +147,7 @@ fun LibraryScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = ReetColors.TextPrimary
+                        tint = glassPalette.textPrimary
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -155,14 +155,14 @@ fun LibraryScreen(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        color = ReetColors.TextPrimary,
+                        color = glassPalette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = ReetColors.TextSecondary,
+                        color = glassPalette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -172,7 +172,7 @@ fun LibraryScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 GlassIconButton(onClick = { onPlaySongs(detailSongs, 0, true) }) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = ReetColors.TextPrimary)
+                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = glassPalette.textPrimary)
                 }
             }
 
@@ -212,7 +212,7 @@ fun LibraryScreen(
                 Text(
                     text = "Music Library",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = ReetColors.TextPrimary
+                    color = glassPalette.textPrimary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
@@ -220,21 +220,21 @@ fun LibraryScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Sort,
                                 contentDescription = "Sort songs",
-                                tint = ReetColors.TextPrimary,
+                                tint = glassPalette.textPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                         DropdownMenu(
                             expanded = sortMenuExpanded,
                             onDismissRequest = { sortMenuExpanded = false },
-                            containerColor = ReetColors.AbyssalBlue
+                            containerColor = glassPalette.sheetSurface
                         ) {
                             SortOption.entries.forEach { option ->
                                 DropdownMenuItem(
                                     text = {
                                         Text(
                                             text = option.label,
-                                            color = if (option == sortOption) glassPalette.accent else ReetColors.TextPrimary
+                                            color = if (option == sortOption) glassPalette.accent else glassPalette.textPrimary
                                         )
                                     },
                                     onClick = {
@@ -263,7 +263,7 @@ fun LibraryScreen(
                 placeholder = {
                     Text(
                         text = "Search songs, artists, albums, folders...",
-                        color = ReetColors.TextMuted
+                        color = glassPalette.textMuted
                     )
                 },
                 leadingIcon = {
@@ -279,7 +279,7 @@ fun LibraryScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Clear search",
-                                tint = ReetColors.TextSecondary
+                                tint = glassPalette.textSecondary
                             )
                         }
                     }
@@ -287,12 +287,12 @@ fun LibraryScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                    unfocusedContainerColor = Color.White.copy(alpha = 0.06f),
+                    focusedContainerColor = Color.White.copy(alpha = if (glassPalette.isLight) 0.55f else 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = if (glassPalette.isLight) 0.42f else 0.06f),
                     focusedBorderColor = glassPalette.accent.copy(alpha = 0.7f),
-                    unfocusedBorderColor = ReetColors.GlassBorder,
-                    focusedTextColor = ReetColors.TextPrimary,
-                    unfocusedTextColor = ReetColors.TextPrimary
+                    unfocusedBorderColor = glassPalette.glassBorder,
+                    focusedTextColor = glassPalette.textPrimary,
+                    unfocusedTextColor = glassPalette.textPrimary
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -308,16 +308,16 @@ fun LibraryScreen(
                 Surface(
                     onClick = { selectedTab = tab },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (selected) glassPalette.accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
+                    color = if (selected) glassPalette.accent.copy(alpha = 0.22f) else Color.White.copy(alpha = if (glassPalette.isLight) 0.45f else 0.06f),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (selected) glassPalette.accent.copy(alpha = 0.65f) else ReetColors.GlassBorder
+                        color = if (selected) glassPalette.accent.copy(alpha = 0.65f) else glassPalette.glassBorder
                     )
                 ) {
                     Text(
                         text = tab.title,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) glassPalette.accent else ReetColors.TextSecondary,
+                        color = if (selected) glassPalette.accent else glassPalette.textSecondary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                     )
@@ -349,7 +349,7 @@ fun LibraryScreen(
                             Text(
                                 text = "No matching tracks for \"$searchQuery\"",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = ReetColors.TextSecondary
+                                color = glassPalette.textSecondary
                             )
                         }
                     } else {
@@ -402,14 +402,14 @@ fun LibraryScreen(
                                     Text(
                                         text = album.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = ReetColors.TextPrimary,
+                                        color = glassPalette.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${album.artist} • ${album.songCount} songs",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = ReetColors.TextSecondary,
+                                        color = glassPalette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -458,14 +458,14 @@ fun LibraryScreen(
                                         Text(
                                             text = artist.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = ReetColors.TextPrimary,
+                                            color = glassPalette.textPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${artist.albumCount} albums • ${artist.songCount} tracks",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = ReetColors.TextSecondary
+                                            color = glassPalette.textSecondary
                                         )
                                     }
                                     IconButton(onClick = { onPlaySongs(artist.songs, 0, false) }) {
@@ -521,14 +521,14 @@ fun LibraryScreen(
                                         Text(
                                             text = folder.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = ReetColors.TextPrimary,
+                                            color = glassPalette.textPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${folder.songCount} songs • ${folder.path}",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = ReetColors.TextSecondary,
+                                            color = glassPalette.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -566,8 +566,8 @@ fun LibraryScreen(
                                     Icon(Icons.Rounded.Add, contentDescription = null, tint = glassPalette.accent)
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column {
-                                        Text("Create Custom Playlist", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
-                                        Text("Organize your favorite offline tracks", style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextSecondary)
+                                        Text("Create Custom Playlist", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
+                                        Text("Organize your favorite offline tracks", style = MaterialTheme.typography.bodyMedium, color = glassPalette.textSecondary)
                                     }
                                 }
                             }
@@ -646,14 +646,14 @@ fun PlaylistRowCard(
                 Text(
                     text = playlist.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = ReetColors.TextPrimary,
+                    color = glassPalette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${playlist.songCount} songs • ${formatDuration(playlist.totalDurationMs)}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextSecondary
+                    color = glassPalette.textSecondary
                 )
             }
             Icon(

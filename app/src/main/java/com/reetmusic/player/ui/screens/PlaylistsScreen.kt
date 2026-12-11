@@ -57,8 +57,8 @@ fun PlaylistsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Playlists", style = MaterialTheme.typography.headlineMedium, color = ReetColors.TextPrimary)
-                Text("Custom mixes & smart offline collections", style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextSecondary)
+                Text("Playlists", style = MaterialTheme.typography.headlineMedium, color = glassPalette.textPrimary)
+                Text("Custom mixes & smart offline collections", style = MaterialTheme.typography.bodyMedium, color = glassPalette.textSecondary)
             }
             GlassIconButton(onClick = { showCreateDialog = true }, highlighted = true) {
                 Icon(Icons.Rounded.Add, contentDescription = "Create playlist", tint = glassPalette.accent)
@@ -101,8 +101,8 @@ fun PlaylistsScreen(
                         Icon(Icons.Rounded.Favorite, contentDescription = null, tint = ReetColors.RoseFavorite)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Favourite Songs", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
-                            Text("${favoriteSongs.size} tracks saved", style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextSecondary)
+                            Text("Favourite Songs", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
+                            Text("${favoriteSongs.size} tracks saved", style = MaterialTheme.typography.bodyMedium, color = glassPalette.textSecondary)
                         }
                     }
                 }
@@ -110,7 +110,7 @@ fun PlaylistsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(2.dp))
-                Text("Your Custom Playlists", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextSecondary)
+                Text("Your Custom Playlists", style = MaterialTheme.typography.titleMedium, color = glassPalette.textSecondary)
             }
 
             if (userPlaylists.isEmpty()) {
@@ -128,8 +128,8 @@ fun PlaylistsScreen(
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = glassPalette.accent)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Create Your First Playlist", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
-                                Text("Tap to name a new playlist and add songs", style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextSecondary)
+                                Text("Create Your First Playlist", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
+                                Text("Tap to name a new playlist and add songs", style = MaterialTheme.typography.bodyMedium, color = glassPalette.textSecondary)
                             }
                         }
                     }
@@ -143,7 +143,7 @@ fun PlaylistsScreen(
             if (featuredPlaylists.isNotEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Featured Offline Mixes", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextSecondary)
+                    Text("Featured Offline Mixes", style = MaterialTheme.typography.titleMedium, color = glassPalette.textSecondary)
                 }
                 items(featuredPlaylists, key = { "pl_feat_${it.id}" }) { playlist ->
                     PlaylistRowCard(playlist = playlist, onClick = { onOpenPlaylist(playlist) })

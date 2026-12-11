@@ -159,6 +159,7 @@ data class EqualizerState(
 
 data class AppPreferences(
     val themeAccent: AppThemeAccent = AppThemeAccent.ICE_BLUE,
+    val isLightTheme: Boolean = false,
     val dynamicAlbumBackground: Boolean = true,
     val gaplessPlayback: Boolean = true,
     val crossfadeSeconds: Int = 0,

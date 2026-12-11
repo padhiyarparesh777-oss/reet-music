@@ -24,6 +24,7 @@ class PreferencesManager(private val context: Context) {
 
     private object Keys {
         val THEME_ACCENT = stringPreferencesKey("theme_accent")
+        val IS_LIGHT_THEME = booleanPreferencesKey("is_light_theme")
         val DYNAMIC_ALBUM_BG = booleanPreferencesKey("dynamic_album_bg")
         val GAPLESS_PLAYBACK = booleanPreferencesKey("gapless_playback")
         val CROSSFADE_SECONDS = intPreferencesKey("crossfade_seconds")
@@ -44,6 +45,7 @@ class PreferencesManager(private val context: Context) {
     val preferencesFlow: Flow<AppPreferences> = context.reetDataStore.data.map { prefs ->
         AppPreferences(
             themeAccent = enumOrDefault(prefs[Keys.THEME_ACCENT], AppThemeAccent.ICE_BLUE),
+            isLightTheme = prefs[Keys.IS_LIGHT_THEME] ?: false,
             dynamicAlbumBackground = prefs[Keys.DYNAMIC_ALBUM_BG] ?: true,
             gaplessPlayback = prefs[Keys.GAPLESS_PLAYBACK] ?: true,
             crossfadeSeconds = (prefs[Keys.CROSSFADE_SECONDS] ?: 0).coerceIn(0, 12),
@@ -66,6 +68,10 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setThemeAccent(accent: AppThemeAccent) {
         context.reetDataStore.edit { it[Keys.THEME_ACCENT] = accent.name }
+    }
+
+    suspend fun setLightTheme(isLight: Boolean) {
+        context.reetDataStore.edit { it[Keys.IS_LIGHT_THEME] = isLight }
     }
 
     suspend fun setDynamicAlbumBackground(enabled: Boolean) {

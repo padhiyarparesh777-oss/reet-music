@@ -97,14 +97,14 @@ fun PlaylistDetailScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = ReetColors.TextPrimary
+                    tint = glassPalette.textPrimary
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = if (playlist.isSmartFeatured) "Featured Mix" else "Playlist",
                 style = MaterialTheme.typography.titleLarge,
-                color = ReetColors.TextPrimary,
+                color = glassPalette.textPrimary,
                 modifier = Modifier.weight(1f)
             )
             if (!playlist.isSmartFeatured) {
@@ -113,7 +113,7 @@ fun PlaylistDetailScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 GlassIconButton(onClick = { showRenameDialog = true }) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Rename playlist", tint = ReetColors.TextPrimary)
+                    Icon(Icons.Rounded.Edit, contentDescription = "Rename playlist", tint = glassPalette.textPrimary)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 GlassIconButton(onClick = { showDeleteConfirm = true }) {
@@ -142,7 +142,7 @@ fun PlaylistDetailScreen(
                                 Text(
                                     text = playlist.name,
                                     style = MaterialTheme.typography.headlineMedium,
-                                    color = ReetColors.TextPrimary,
+                                    color = glassPalette.textPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -150,7 +150,7 @@ fun PlaylistDetailScreen(
                                     Text(
                                         text = playlist.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = ReetColors.TextSecondary,
+                                        color = glassPalette.textSecondary,
                                         maxLines = 2
                                     )
                                 }
@@ -336,12 +336,12 @@ fun PlaylistDetailScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            containerColor = ReetColors.AbyssalBlue,
-            title = { Text("Delete Playlist?", color = ReetColors.TextPrimary) },
+            containerColor = glassPalette.sheetSurface,
+            title = { Text("Delete Playlist?", color = glassPalette.textPrimary) },
             text = {
                 Text(
                     "\"${playlist.name}\" will be removed. Your local audio files will stay untouched.",
-                    color = ReetColors.TextSecondary
+                    color = glassPalette.textSecondary
                 )
             },
             confirmButton = {
@@ -370,8 +370,8 @@ fun PlaylistDetailScreen(
 
         ModalBottomSheet(
             onDismissRequest = { showAddSongsSheet = false },
-            containerColor = ReetColors.MidnightBlue,
-            contentColor = ReetColors.TextPrimary
+            containerColor = glassPalette.sheetSurface,
+            contentColor = glassPalette.textPrimary
         ) {
             Column(
                 modifier = Modifier
@@ -427,8 +427,8 @@ fun PlaylistDetailScreen(
                                 SongArtwork(song = song, modifier = Modifier.size(42.dp), cornerRadius = 10.dp)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ReetColors.TextPrimary)
-                                    Text(song.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, color = ReetColors.TextSecondary)
+                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = glassPalette.textPrimary)
+                                    Text(song.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, color = glassPalette.textSecondary)
                                 }
                             }
                         }

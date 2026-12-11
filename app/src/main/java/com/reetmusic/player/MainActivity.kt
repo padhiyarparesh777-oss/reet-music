@@ -11,36 +11,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,10 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -63,7 +51,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reetmusic.player.data.model.PlaylistInfo
 import com.reetmusic.player.data.model.Song
 import com.reetmusic.player.ui.components.AmbientGlassBackground
+import com.reetmusic.player.ui.components.DroppingGlassNotificationHost
 import com.reetmusic.player.ui.components.FloatingMiniPlayer
+import com.reetmusic.player.ui.components.GlassTabItem
+import com.reetmusic.player.ui.components.SlidingGlassBottomBar
 import com.reetmusic.player.ui.components.SongOptionsBottomSheet
 import com.reetmusic.player.ui.screens.EqualizerScreen
 import com.reetmusic.player.ui.screens.HomeScreen
@@ -73,8 +64,6 @@ import com.reetmusic.player.ui.screens.NowPlayingScreen
 import com.reetmusic.player.ui.screens.PlaylistDetailScreen
 import com.reetmusic.player.ui.screens.PlaylistsScreen
 import com.reetmusic.player.ui.screens.SettingsScreen
-import com.reetmusic.player.ui.theme.LocalReetGlassPalette
-import com.reetmusic.player.ui.theme.ReetColors
 import com.reetmusic.player.ui.theme.ReetMusicTheme
 import com.reetmusic.player.ui.viewmodel.ReetViewModel
 
@@ -124,6 +113,7 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
     val hasStoragePermission by viewModel.hasStoragePermission.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val sleepTimerRemainingMs by viewModel.sleepTimerRemainingMs.collectAsStateWithLifecycle()
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
 
     var currentTab by rememberSaveable { mutableStateOf(MainDestination.HOME) }
     var libraryInitialTab by rememberSaveable { mutableStateOf(LibraryTab.ALL_SONGS) }
@@ -190,8 +180,19 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
         }
     }
 
+    val stageTiltProgress by animateFloatAsState(
+        targetValue = if (showNowPlaying) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 240f),
+        label = "stage3DTilt"
+    )
+
+    val tabItems = remember {
+        MainDestination.entries.map { GlassTabItem(it, it.label, it.icon) }
+    }
+
     ReetMusicTheme(
         themeAccent = preferences.themeAccent,
+        isLightTheme = preferences.isLightTheme,
         dynamicArtTint = if (preferences.dynamicAlbumBackground) dynamicArtColor else null
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -203,6 +204,16 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
+                        .graphicsLayer {
+                            if (stageTiltProgress > 0.001f) {
+                                scaleX = 1f - stageTiltProgress * 0.08f
+                                scaleY = 1f - stageTiltProgress * 0.08f
+                                rotationX = stageTiltProgress * 10f
+                                alpha = 1f - stageTiltProgress * 0.45f
+                                transformOrigin = TransformOrigin(0.5f, 0.55f)
+                                cameraDistance = 16f * density
+                            }
+                        }
                 ) {
                     if (selectedPlaylist != null) {
                         PlaylistDetailScreen(
@@ -234,6 +245,8 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                                     featuredPlaylists = featuredPlaylists,
                                     isScanning = isScanning,
                                     hasPermission = hasStoragePermission,
+                                    isLightTheme = preferences.isLightTheme,
+                                    onToggleLightTheme = viewModel::setLightTheme,
                                     onRequestPermission = { permissionLauncher.launch(permissionsToRequest) },
                                     onRescan = viewModel::rescanLibrary,
                                     onOpenSearch = {
@@ -315,6 +328,7 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                                     sleepTimerRemainingMs = sleepTimerRemainingMs,
                                     onBack = { currentTab = MainDestination.HOME },
                                     onSelectThemeAccent = viewModel::setThemeAccent,
+                                    onToggleLightTheme = viewModel::setLightTheme,
                                     onToggleDynamicBackground = viewModel::setDynamicAlbumBackground,
                                     onToggleGapless = viewModel::setGaplessPlayback,
                                     onCrossfadeChange = viewModel::setCrossfadeSeconds,
@@ -326,7 +340,7 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                         }
                     }
 
-                    // Bottom Mini-Player + Glass Navigation Bar
+                    // Bottom Mini-Player + Draggable Sliding Liquid Glass Tab Bar
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -344,9 +358,10 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                             )
                         }
 
-                        GlassBottomNavigationBar(
-                            currentTab = currentTab,
-                            onSelectTab = { dest ->
+                        SlidingGlassBottomBar(
+                            items = tabItems,
+                            selected = currentTab,
+                            onSelect = { dest ->
                                 selectedPlaylistId = null
                                 currentTab = dest
                             }
@@ -388,6 +403,16 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                 )
             }
 
+            // Dropping Glass Notifications Stack (Top Overlay)
+            DroppingGlassNotificationHost(
+                notifications = notifications,
+                onDismiss = viewModel::dismissNotification,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp)
+            )
+
             // Song Options Bottom Sheet
             val optionsSong = activeSongOptions
             if (optionsSong != null) {
@@ -404,74 +429,6 @@ private fun ReetMusicRoot(viewModel: ReetViewModel = viewModel()) {
                     onCreatePlaylistWithSong = { name ->
                         viewModel.createPlaylist(name, initialSongIds = listOf(optionsSong.id))
                     }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GlassBottomNavigationBar(
-    currentTab: MainDestination,
-    onSelectTab: (MainDestination) -> Unit
-) {
-    val glassPalette = LocalReetGlassPalette.current
-    val shape = RoundedCornerShape(26.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xEB0E1E3A),
-                        Color(0xF0071124)
-                    )
-                )
-            )
-            .border(
-                BorderStroke(
-                    1.dp,
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.24f),
-                            Color.White.copy(alpha = 0.08f)
-                        )
-                    )
-                ),
-                shape = shape
-            )
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        MainDestination.entries.forEach { dest ->
-            val selected = dest == currentTab
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        if (selected) glassPalette.accent.copy(alpha = 0.18f) else Color.Transparent
-                    )
-                    .clickable { onSelectTab(dest) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = dest.icon,
-                    contentDescription = dest.label,
-                    tint = if (selected) glassPalette.accent else ReetColors.TextMuted,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = dest.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) glassPalette.accent else ReetColors.TextMuted,
-                    maxLines = 1
                 )
             }
         }

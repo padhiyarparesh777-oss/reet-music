@@ -1,11 +1,11 @@
 package com.reetmusic.player.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,8 +42,6 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -70,6 +66,10 @@ import com.reetmusic.player.playback.PlaybackUiState
 import com.reetmusic.player.ui.components.AmbientGlassBackground
 import com.reetmusic.player.ui.components.GlassCard
 import com.reetmusic.player.ui.components.GlassIconButton
+import com.reetmusic.player.ui.components.JellyGlassButton
+import com.reetmusic.player.ui.components.LiquidGlassSurface
+import com.reetmusic.player.ui.components.MagnifyingLiquidSlider
+import com.reetmusic.player.ui.components.MetaballLiquidLoader
 import com.reetmusic.player.ui.components.QueueBottomSheet
 import com.reetmusic.player.ui.components.SleepTimerBottomSheet
 import com.reetmusic.player.ui.components.SongArtwork
@@ -103,6 +103,7 @@ fun NowPlayingScreen(
     val song = playbackState.currentSong
     var showQueueSheet by remember { mutableStateOf(false) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
+    var useMetaballMode by remember { mutableStateOf(false) }
 
     var isDraggingSeek by remember { mutableStateOf(false) }
     var dragSeekFraction by remember { mutableFloatStateOf(0f) }
@@ -118,6 +119,12 @@ fun NowPlayingScreen(
     } else {
         playbackState.positionMs
     }
+
+    val artTint by animateColorAsState(
+        targetValue = glassPalette.dynamicArtTint ?: glassPalette.accent,
+        animationSpec = tween(550),
+        label = "nowPlayingArtTint"
+    )
 
     AmbientGlassBackground(
         currentSong = song,
@@ -143,7 +150,7 @@ fun NowPlayingScreen(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Collapse player",
-                        tint = ReetColors.TextPrimary
+                        tint = glassPalette.textPrimary
                     )
                 }
 
@@ -160,7 +167,7 @@ fun NowPlayingScreen(
                         Text(
                             text = "${song.formatLabel} • $srKhz$br",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ReetColors.TextSecondary
+                            color = glassPalette.textSecondary
                         )
                     }
                 }
@@ -173,7 +180,7 @@ fun NowPlayingScreen(
                         Icon(
                             imageVector = Icons.Rounded.Bedtime,
                             contentDescription = "Sleep timer",
-                            tint = if (sleepTimerRemainingMs > 0L) glassPalette.accent else ReetColors.TextPrimary,
+                            tint = if (sleepTimerRemainingMs > 0L) glassPalette.accent else glassPalette.textPrimary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -188,7 +195,7 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Large Glowing Artwork
             val artScale by animateFloatAsState(
@@ -198,12 +205,12 @@ fun NowPlayingScreen(
             )
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.84f * artScale)
+                    .fillMaxWidth(0.82f * artScale)
                     .aspectRatio(1f)
                     .shadow(
                         elevation = 28.dp,
                         shape = RoundedCornerShape(30.dp),
-                        ambientColor = glassPalette.accent,
+                        ambientColor = artTint,
                         spotColor = glassPalette.accentSecondary
                     )
             ) {
@@ -214,9 +221,9 @@ fun NowPlayingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Song Metadata + Favorite Button
+            // Song Metadata + Jelly Favorite Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -225,7 +232,7 @@ fun NowPlayingScreen(
                     Text(
                         text = song?.title ?: "No Track Selected",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = ReetColors.TextPrimary,
+                        color = glassPalette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -233,7 +240,7 @@ fun NowPlayingScreen(
                     Text(
                         text = if (song != null) "${song.artist} — ${song.album}" else "Pick a song from your offline library",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = ReetColors.TextSecondary,
+                        color = glassPalette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -247,35 +254,45 @@ fun NowPlayingScreen(
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favourite",
-                        tint = if (isFavorite) ReetColors.RoseFavorite else ReetColors.TextPrimary
+                        tint = if (isFavorite) ReetColors.RoseFavorite else glassPalette.textPrimary
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Live Audio Visualizer
+            // Live Audio Visualizer / Tap to toggle Mercury Metaball Wave
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp),
-                shape = RoundedCornerShape(18.dp)
+                    .height(68.dp)
+                    .clickable { useMetaballMode = !useMetaballMode },
+                shape = RoundedCornerShape(20.dp),
+                tintColor = artTint
             ) {
-                AudioVisualizerCanvas(
-                    levels = visualizerLevels,
-                    isPlaying = playbackState.isPlaying,
-                    accentColor = glassPalette.accent,
-                    secondaryColor = glassPalette.accentSecondary,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                )
+                if (useMetaballMode) {
+                    MetaballLiquidLoader(
+                        modifier = Modifier.fillMaxSize(),
+                        isActive = playbackState.isPlaying,
+                        onTap = { useMetaballMode = false }
+                    )
+                } else {
+                    AudioVisualizerCanvas(
+                        levels = visualizerLevels,
+                        isPlaying = playbackState.isPlaying,
+                        accentColor = artTint,
+                        secondaryColor = glassPalette.accentSecondary,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Interactive Seek Bar + Timestamps
-            Slider(
+            // Magnifying Liquid Glass Seek Bar + Live Scale Readout
+            MagnifyingLiquidSlider(
                 value = currentFraction,
                 onValueChange = { value ->
                     isDraggingSeek = true
@@ -285,36 +302,25 @@ fun NowPlayingScreen(
                     onSeekTo((dragSeekFraction * durationMs).toLong())
                     isDraggingSeek = false
                 },
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = glassPalette.accent,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.16f)
+                liquidColor = artTint,
+                scaleLabels = listOf(
+                    formatDuration(displayedPositionMs),
+                    formatDuration(durationMs / 2),
+                    formatDuration(playbackState.durationMs)
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = formatDuration(displayedPositionMs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ReetColors.TextSecondary
-                )
-                Text(
-                    text = formatDuration(playbackState.durationMs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ReetColors.TextSecondary
-                )
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Frosted Glass Playback Controls
-            GlassCard(
+            // Liquid Glass Playback Controls + Jelly Hero Play/Pause
+            LiquidGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                highlighted = true
+                cornerRadius = 30.dp,
+                tintColor = artTint,
+                tintAlpha = 0.18f,
+                highlighted = true,
+                elevation = 14.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -327,7 +333,7 @@ fun NowPlayingScreen(
                         Icon(
                             imageVector = Icons.Rounded.Shuffle,
                             contentDescription = "Shuffle",
-                            tint = if (playbackState.shuffleEnabled) glassPalette.accent else ReetColors.TextMuted,
+                            tint = if (playbackState.shuffleEnabled) glassPalette.accent else glassPalette.textMuted,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -336,34 +342,31 @@ fun NowPlayingScreen(
                         Icon(
                             imageVector = Icons.Rounded.SkipPrevious,
                             contentDescription = "Previous",
-                            tint = ReetColors.TextPrimary,
+                            tint = glassPalette.textPrimary,
                             modifier = Modifier.size(34.dp)
                         )
                     }
 
-                    Surface(
+                    JellyGlassButton(
                         onClick = onTogglePlayPause,
-                        shape = CircleShape,
-                        color = glassPalette.accent,
-                        border = BorderStroke(2.dp, Color.White.copy(alpha = 0.65f)),
-                        shadowElevation = 14.dp,
-                        modifier = Modifier.size(68.dp)
+                        modifier = Modifier.size(70.dp),
+                        cornerRadius = 35.dp,
+                        tintColor = artTint,
+                        highlighted = true
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
-                                tint = ReetColors.DeepNavy,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
+                            tint = glassPalette.textPrimary,
+                            modifier = Modifier.size(36.dp)
+                        )
                     }
 
                     IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.SkipNext,
                             contentDescription = "Next",
-                            tint = ReetColors.TextPrimary,
+                            tint = glassPalette.textPrimary,
                             modifier = Modifier.size(34.dp)
                         )
                     }
@@ -376,7 +379,7 @@ fun NowPlayingScreen(
                                 Icons.Rounded.Repeat
                             },
                             contentDescription = "Repeat",
-                            tint = if (playbackState.repeatMode != RepeatModeOption.OFF) glassPalette.accent else ReetColors.TextMuted,
+                            tint = if (playbackState.repeatMode != RepeatModeOption.OFF) glassPalette.accent else glassPalette.textMuted,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -385,39 +388,35 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Volume Control + Queue Button
+            // Magnifying Volume Control + Queue Button
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeDown,
                         contentDescription = "Volume",
-                        tint = ReetColors.TextSecondary,
+                        tint = glassPalette.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
-                    Slider(
+                    MagnifyingLiquidSlider(
                         value = playbackState.volumeFraction,
                         onValueChange = onVolumeChange,
-                        colors = SliderDefaults.colors(
-                            thumbColor = glassPalette.accent,
-                            activeTrackColor = glassPalette.accent,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.16f)
-                        ),
+                        liquidColor = glassPalette.accent,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 6.dp)
+                            .padding(horizontal = 8.dp)
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = null,
-                        tint = ReetColors.TextSecondary,
+                        tint = glassPalette.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))

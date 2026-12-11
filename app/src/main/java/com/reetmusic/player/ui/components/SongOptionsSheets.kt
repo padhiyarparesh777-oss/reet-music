@@ -74,8 +74,8 @@ fun SongOptionsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = ReetColors.MidnightBlue,
-        contentColor = ReetColors.TextPrimary
+        containerColor = glassPalette.sheetSurface,
+        contentColor = glassPalette.textPrimary
     ) {
         Column(
             modifier = Modifier
@@ -90,14 +90,14 @@ fun SongOptionsBottomSheet(
                     Text(
                         text = song.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = ReetColors.TextPrimary,
+                        color = glassPalette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${song.artist} • ${song.album}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = ReetColors.TextSecondary,
+                        color = glassPalette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -105,30 +105,30 @@ fun SongOptionsBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = ReetColors.GlassBorder)
+            HorizontalDivider(color = glassPalette.glassBorder)
             Spacer(modifier = Modifier.height(8.dp))
 
             if (!showPlaylistPicker) {
                 SheetActionRow(Icons.Rounded.PlayArrow, "Play Now", glassPalette.accent) {
                     onPlayNow(); onDismiss()
                 }
-                SheetActionRow(Icons.Rounded.QueuePlayNext, "Play Next", ReetColors.TextPrimary) {
+                SheetActionRow(Icons.Rounded.QueuePlayNext, "Play Next", glassPalette.textPrimary) {
                     onPlayNext(); onDismiss()
                 }
-                SheetActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Add to Queue", ReetColors.TextPrimary) {
+                SheetActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Add to Queue", glassPalette.textPrimary) {
                     onAddToQueue(); onDismiss()
                 }
                 SheetActionRow(
                     icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     label = if (isFavorite) "Remove from Favourites" else "Add to Favourites",
-                    tint = if (isFavorite) ReetColors.RoseFavorite else ReetColors.TextPrimary
+                    tint = if (isFavorite) ReetColors.RoseFavorite else glassPalette.textPrimary
                 ) {
                     onToggleFavorite(); onDismiss()
                 }
                 SheetActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to Playlist", glassPalette.accent) {
                     showPlaylistPicker = true
                 }
-                SheetActionRow(Icons.Rounded.Info, "Audio & File Info", ReetColors.TextSecondary) {
+                SheetActionRow(Icons.Rounded.Info, "Audio & File Info", glassPalette.textSecondary) {
                     showInfoDialog = true
                 }
             } else {
@@ -140,7 +140,7 @@ fun SongOptionsBottomSheet(
                     Text(
                         text = "Select Playlist",
                         style = MaterialTheme.typography.titleMedium,
-                        color = ReetColors.TextPrimary
+                        color = glassPalette.textPrimary
                     )
                     TextButton(onClick = { showCreatePlaylistDialog = true }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = glassPalette.accent)
@@ -152,7 +152,7 @@ fun SongOptionsBottomSheet(
                     Text(
                         text = "No playlists yet. Create one to add this track.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = ReetColors.TextMuted,
+                        color = glassPalette.textMuted,
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
                 } else {
@@ -172,12 +172,12 @@ fun SongOptionsBottomSheet(
                                 Text(
                                     text = pl.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = ReetColors.TextPrimary
+                                    color = glassPalette.textPrimary
                                 )
                                 Text(
                                     text = "${pl.songCount} songs",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = ReetColors.TextMuted
+                                    color = glassPalette.textMuted
                                 )
                             }
                         }
@@ -204,8 +204,8 @@ fun SongOptionsBottomSheet(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            containerColor = ReetColors.AbyssalBlue,
-            title = { Text("Track Information", color = ReetColors.TextPrimary) },
+            containerColor = glassPalette.sheetSurface,
+            title = { Text("Track Information", color = glassPalette.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoLine("Title", song.title)
@@ -228,9 +228,10 @@ fun SongOptionsBottomSheet(
 
 @Composable
 private fun InfoLine(label: String, value: String) {
+    val palette = LocalReetGlassPalette.current
     Column {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = ReetColors.TextMuted)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextPrimary)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
     }
 }
 
@@ -241,6 +242,7 @@ private fun SheetActionRow(
     tint: Color,
     onClick: () -> Unit
 ) {
+    val palette = LocalReetGlassPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -250,7 +252,7 @@ private fun SheetActionRow(
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         Spacer(modifier = Modifier.width(14.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = ReetColors.TextPrimary)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary)
     }
 }
 
@@ -267,8 +269,8 @@ fun CreatePlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ReetColors.AbyssalBlue,
-        title = { Text(title, color = ReetColors.TextPrimary) },
+        containerColor = glassPalette.sheetSurface,
+        title = { Text(title, color = glassPalette.textPrimary) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -277,11 +279,11 @@ fun CreatePlaylistDialog(
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = glassPalette.accent,
-                    unfocusedBorderColor = ReetColors.GlassBorder,
-                    focusedTextColor = ReetColors.TextPrimary,
-                    unfocusedTextColor = ReetColors.TextPrimary,
+                    unfocusedBorderColor = glassPalette.glassBorder,
+                    focusedTextColor = glassPalette.textPrimary,
+                    unfocusedTextColor = glassPalette.textPrimary,
                     focusedLabelColor = glassPalette.accent,
-                    unfocusedLabelColor = ReetColors.TextSecondary
+                    unfocusedLabelColor = glassPalette.textSecondary
                 )
             )
         },
@@ -295,7 +297,7 @@ fun CreatePlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = ReetColors.TextSecondary)
+                Text("Cancel", color = glassPalette.textSecondary)
             }
         }
     )
@@ -320,8 +322,8 @@ fun SleepTimerBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = ReetColors.MidnightBlue,
-        contentColor = ReetColors.TextPrimary
+        containerColor = glassPalette.sheetSurface,
+        contentColor = glassPalette.textPrimary
     ) {
         Column(
             modifier = Modifier
@@ -338,7 +340,7 @@ fun SleepTimerBottomSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = glassPalette.accent)
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Sleep Timer", style = MaterialTheme.typography.titleLarge)
+                    Text("Sleep Timer", style = MaterialTheme.typography.titleLarge, color = glassPalette.textPrimary)
                 }
                 if (remainingMs > 0L) {
                     Surface(
@@ -356,21 +358,22 @@ fun SleepTimerBottomSheet(
             }
 
             options.forEach { (minutes, label) ->
-                Surface(
+                LiquidGlassSurface(
                     onClick = {
                         onSelectMinutes(minutes)
                         onDismiss()
                     },
-                    color = Color.White.copy(alpha = 0.06f),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, ReetColors.GlassBorder),
+                    cornerRadius = 16.dp,
+                    elevation = 4.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = ReetColors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        color = glassPalette.textPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
                     )
                 }
             }
@@ -412,8 +415,8 @@ fun QueueBottomSheet(
     val glassPalette = LocalReetGlassPalette.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = ReetColors.MidnightBlue,
-        contentColor = ReetColors.TextPrimary
+        containerColor = glassPalette.sheetSurface,
+        contentColor = glassPalette.textPrimary
     ) {
         Column(
             modifier = Modifier
@@ -424,14 +427,14 @@ fun QueueBottomSheet(
             Text(
                 text = "Up Next (${queue.size})",
                 style = MaterialTheme.typography.titleLarge,
-                color = ReetColors.TextPrimary
+                color = glassPalette.textPrimary
             )
             Spacer(modifier = Modifier.height(12.dp))
             if (queue.isEmpty()) {
                 Text(
                     text = "Your playback queue is empty.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextMuted,
+                    color = glassPalette.textMuted,
                     modifier = Modifier.padding(vertical = 24.dp)
                 )
             } else {
@@ -459,14 +462,14 @@ fun QueueBottomSheet(
                                     Text(
                                         text = song.title,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = if (isCurrent) glassPalette.accent else ReetColors.TextPrimary,
+                                        color = if (isCurrent) glassPalette.accent else glassPalette.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = song.artist,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = ReetColors.TextSecondary,
+                                        color = glassPalette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -475,7 +478,7 @@ fun QueueBottomSheet(
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = "Remove from queue",
-                                        tint = ReetColors.TextMuted,
+                                        tint = glassPalette.textMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }

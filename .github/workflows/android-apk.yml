@@ -38,23 +38,23 @@ jobs:
       - name: Prepare APK artifact
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/ReetMusic-v1.0.0-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/ReetMusic-v1.1.0-debug.apk
           ls -lh dist/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ReetMusic-APK
-          path: dist/ReetMusic-v1.0.0-debug.apk
+          path: dist/ReetMusic-v1.1.0-debug.apk
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Reet Music v1.0.0
+          tag_name: v1.1.0
+          name: Reet Music v1.1.0 (Liquid Glass)
           body: |
             **REET MUSIC – Feel Every Beat. Your Music, Your World.**
-            Installable Android APK built automatically from `main`.
-          files: dist/ReetMusic-v1.0.0-debug.apk
+            Liquid Glass UI overhaul with AGSL shader surfaces, spring-physics sliding tab bar, jelly buttons, elastic switches, magnifying sliders, mercury metaball loader, dropping glass notifications, and Dark/Light glass modes.
+          files: dist/ReetMusic-v1.1.0-debug.apk
           draft: false
           prerelease: false

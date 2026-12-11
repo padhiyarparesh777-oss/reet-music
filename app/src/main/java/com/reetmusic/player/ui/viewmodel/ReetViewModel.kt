@@ -2,7 +2,17 @@ package com.reetmusic.player.ui.viewmodel
 
 import android.app.Application
 import android.graphics.drawable.BitmapDrawable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.reetmusic.player.ui.components.GlassNotification
+import com.reetmusic.player.ui.theme.ReetColors
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.palette.graphics.Palette
@@ -54,6 +64,9 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _sleepTimerRemainingMs = MutableStateFlow(0L)
     val sleepTimerRemainingMs: StateFlow<Long> = _sleepTimerRemainingMs.asStateFlow()
+
+    private val _notifications = MutableStateFlow<List<GlassNotification>>(emptyList())
+    val notifications: StateFlow<List<GlassNotification>> = _notifications.asStateFlow()
 
     val isScanning: StateFlow<Boolean> = repository.isScanning
     val hasScannedOnce: StateFlow<Boolean> = repository.hasScannedOnce
@@ -171,6 +184,13 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.scanLibrary()
             playbackController.tryRestoreLastSessionOnLibraryReady()
+            val count = repository.allSongs.value.size
+            pushNotification(
+                title = "Library Synced",
+                subtitle = "$count offline tracks ready to play",
+                icon = Icons.Rounded.LibraryMusic,
+                tint = ReetColors.LiquidBlue
+            )
         }
     }
 
@@ -192,8 +212,15 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
         playbackController.playSongs(list, idx, shuffle = false)
     }
 
-    fun playNextInQueue(song: Song) = playbackController.playNextInQueue(song)
-    fun addToQueue(song: Song) = playbackController.addToQueue(song)
+    fun playNextInQueue(song: Song) {
+        playbackController.playNextInQueue(song)
+        pushNotification("Playing Next", song.title, Icons.AutoMirrored.Rounded.QueueMusic, ReetColors.LiquidBlue)
+    }
+
+    fun addToQueue(song: Song) {
+        playbackController.addToQueue(song)
+        pushNotification("Added to Queue", song.title, Icons.AutoMirrored.Rounded.QueueMusic, ReetColors.IceBlue)
+    }
     fun skipToQueueIndex(index: Int) = playbackController.skipToQueueIndex(index)
     fun removeFromQueue(index: Int) = playbackController.removeFromQueue(index)
 
@@ -206,11 +233,24 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
     fun setVolumeFraction(fraction: Float) = playbackController.setVolumeFraction(fraction)
 
     fun toggleFavorite(songId: Long) {
-        viewModelScope.launch { repository.toggleFavorite(songId) }
+        viewModelScope.launch {
+            val wasFav = songId in favoriteSongIds.value
+            repository.toggleFavorite(songId)
+            val title = repository.songsById.value[songId]?.title ?: "Track"
+            pushNotification(
+                title = if (wasFav) "Removed from Favourites" else "Saved to Favourites",
+                subtitle = title,
+                icon = Icons.Rounded.Favorite,
+                tint = ReetColors.RoseFavorite
+            )
+        }
     }
 
     fun createPlaylist(name: String, description: String = "", initialSongIds: List<Long> = emptyList()) {
-        viewModelScope.launch { repository.createPlaylist(name, description, initialSongIds) }
+        viewModelScope.launch {
+            repository.createPlaylist(name, description, initialSongIds)
+            pushNotification("Playlist Created", name, Icons.AutoMirrored.Rounded.PlaylistAdd, ReetColors.LiquidGreen)
+        }
     }
 
     fun renamePlaylist(playlistId: Long, newName: String) {
@@ -222,7 +262,10 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addSongsToPlaylist(playlistId: Long, songIds: List<Long>) {
-        viewModelScope.launch { repository.addSongsToPlaylist(playlistId, songIds) }
+        viewModelScope.launch {
+            repository.addSongsToPlaylist(playlistId, songIds)
+            pushNotification("Added to Playlist", "${songIds.size} track(s) added", Icons.AutoMirrored.Rounded.PlaylistAdd, ReetColors.LiquidGreen)
+        }
     }
 
     fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
@@ -241,6 +284,10 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThemeAccent(accent: AppThemeAccent) {
         viewModelScope.launch { repository.preferences.setThemeAccent(accent) }
+    }
+
+    fun setLightTheme(isLight: Boolean) {
+        viewModelScope.launch { repository.preferences.setLightTheme(isLight) }
     }
 
     fun setDynamicAlbumBackground(enabled: Boolean) {
@@ -267,6 +314,25 @@ class ReetViewModel(application: Application) : AndroidViewModel(application) {
                 else -> System.currentTimeMillis() + minutes * 60_000L
             }
             repository.preferences.setSleepTimerEndEpochMs(endMs)
+            val msg = when {
+                minutes == 0 -> "Sleep timer turned off"
+                minutes < 0 -> "Pausing at end of track"
+                else -> "Pausing in $minutes min"
+            }
+            pushNotification("Sleep Timer", msg, Icons.Rounded.Bedtime, ReetColors.LiquidBlue)
+        }
+    }
+
+    fun dismissNotification(id: Long) {
+        _notifications.value = _notifications.value.filterNot { it.id == id }
+    }
+
+    private fun pushNotification(title: String, subtitle: String, icon: ImageVector, tint: Color) {
+        val item = GlassNotification(title = title, subtitle = subtitle, icon = icon, tint = tint)
+        _notifications.value = (listOf(item) + _notifications.value).take(3)
+        viewModelScope.launch {
+            delay(3200L)
+            dismissNotification(item.id)
         }
     }
 

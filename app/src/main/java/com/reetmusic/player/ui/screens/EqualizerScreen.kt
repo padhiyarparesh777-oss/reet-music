@@ -20,11 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,8 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.reetmusic.player.data.model.EqualizerPreset
 import com.reetmusic.player.data.model.EqualizerState
+import com.reetmusic.player.ui.components.ElasticGlassSwitch
 import com.reetmusic.player.ui.components.GlassCard
 import com.reetmusic.player.ui.components.GlassIconButton
+import com.reetmusic.player.ui.components.MagnifyingLiquidSlider
 import com.reetmusic.player.ui.theme.LocalReetGlassPalette
 import com.reetmusic.player.ui.theme.ReetColors
 
@@ -64,27 +62,24 @@ fun EqualizerScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = ReetColors.TextPrimary
+                    tint = glassPalette.textPrimary
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Equalizer & DSP", style = MaterialTheme.typography.titleLarge, color = ReetColors.TextPrimary)
-                Text("Shape your offline sound signature", style = MaterialTheme.typography.bodyMedium, color = ReetColors.TextSecondary)
+                Text("Equalizer & DSP", style = MaterialTheme.typography.titleLarge, color = glassPalette.textPrimary)
+                Text("Shape your offline sound signature", style = MaterialTheme.typography.bodyMedium, color = glassPalette.textSecondary)
             }
-            Switch(
+            ElasticGlassSwitch(
                 checked = state.enabled,
                 onCheckedChange = onToggleEnabled,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = ReetColors.DeepNavy,
-                    checkedTrackColor = glassPalette.accent
-                )
+                activeColor = ReetColors.LiquidGreen
             )
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 160.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 170.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Presets Card
@@ -94,7 +89,7 @@ fun EqualizerScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = glassPalette.accent)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Preset Modes", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
+                            Text("Preset Modes", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         FlowRow(
@@ -106,16 +101,16 @@ fun EqualizerScreen(
                                 Surface(
                                     onClick = { onSelectPreset(preset) },
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) glassPalette.accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.06f),
+                                    color = if (selected) glassPalette.accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.08f),
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selected) glassPalette.accent else ReetColors.GlassBorder
+                                        if (selected) glassPalette.accent else glassPalette.glassBorder
                                     )
                                 ) {
                                     Text(
                                         text = preset.label,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) glassPalette.accent else ReetColors.TextSecondary,
+                                        color = if (selected) glassPalette.accent else glassPalette.textSecondary,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
                                     )
@@ -126,14 +121,14 @@ fun EqualizerScreen(
                 }
             }
 
-            // Frequency Bands
+            // Frequency Bands with Magnifying Liquid Sliders
             item {
                 GlassCard(shape = RoundedCornerShape(22.dp)) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Frequency Bands", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
+                        Text("Frequency Bands", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
                         state.bands.forEach { band ->
                             val freqText = if (band.centerFreqHz >= 1000) {
                                 String.format("%.1f kHz", band.centerFreqHz / 1000f)
@@ -142,24 +137,20 @@ fun EqualizerScreen(
                             }
                             val dbText = String.format("%+.1f dB", band.levelMillibels / 100f)
 
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(freqText, style = MaterialTheme.typography.labelMedium, color = ReetColors.TextSecondary)
+                                    Text(freqText, style = MaterialTheme.typography.labelMedium, color = glassPalette.textSecondary)
                                     Text(dbText, style = MaterialTheme.typography.labelMedium, color = glassPalette.accent)
                                 }
-                                Slider(
+                                MagnifyingLiquidSlider(
                                     value = band.levelMillibels.toFloat(),
                                     onValueChange = { onBandLevelChange(band.index, it.toInt()) },
                                     valueRange = band.minMillibels.toFloat()..band.maxMillibels.toFloat(),
                                     enabled = state.enabled,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = glassPalette.accent,
-                                        activeTrackColor = glassPalette.accent,
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.14f)
-                                    )
+                                    liquidColor = glassPalette.accent
                                 )
                             }
                         }
@@ -174,47 +165,41 @@ fun EqualizerScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text("Acoustic Enhancement", style = MaterialTheme.typography.titleMedium, color = ReetColors.TextPrimary)
+                        Text("Acoustic Enhancement", style = MaterialTheme.typography.titleMedium, color = glassPalette.textPrimary)
 
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Bass Boost", style = MaterialTheme.typography.bodyLarge, color = ReetColors.TextPrimary)
+                                Text("Bass Boost", style = MaterialTheme.typography.bodyLarge, color = glassPalette.textPrimary)
                                 Text("${state.bassBoostStrength / 10}%", style = MaterialTheme.typography.labelMedium, color = glassPalette.accent)
                             }
-                            Slider(
+                            MagnifyingLiquidSlider(
                                 value = state.bassBoostStrength.toFloat(),
                                 onValueChange = { onBassBoostChange(it.toInt()) },
                                 valueRange = 0f..1000f,
                                 enabled = state.enabled,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = glassPalette.accent,
-                                    activeTrackColor = glassPalette.accent,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.14f)
-                                )
+                                liquidColor = ReetColors.LiquidBlue,
+                                scaleLabels = listOf("0%", "25%", "50%", "75%", "100%")
                             )
                         }
 
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Spatial Virtualizer", style = MaterialTheme.typography.bodyLarge, color = ReetColors.TextPrimary)
+                                Text("Spatial Virtualizer", style = MaterialTheme.typography.bodyLarge, color = glassPalette.textPrimary)
                                 Text("${state.virtualizerStrength / 10}%", style = MaterialTheme.typography.labelMedium, color = glassPalette.accent)
                             }
-                            Slider(
+                            MagnifyingLiquidSlider(
                                 value = state.virtualizerStrength.toFloat(),
                                 onValueChange = { onVirtualizerChange(it.toInt()) },
                                 valueRange = 0f..1000f,
                                 enabled = state.enabled,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = glassPalette.accent,
-                                    activeTrackColor = glassPalette.accent,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.14f)
-                                )
+                                liquidColor = ReetColors.LiquidGreen,
+                                scaleLabels = listOf("0%", "25%", "50%", "75%", "100%")
                             )
                         }
                     }

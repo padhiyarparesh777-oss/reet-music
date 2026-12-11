@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.reetmusic.player.data.model.Song
@@ -102,24 +100,22 @@ fun AmbientGlassBackground(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        ReetColors.MidnightBlue,
-                        ReetColors.DeepNavy,
-                        Color(0xFF02060F)
+                        glassPalette.bgTop,
+                        glassPalette.bgBottom
                     )
                 )
             )
     ) {
-        // Optional soft blurred album artwork layer
         if (dynamicBackgroundEnabled && currentSong != null) {
             val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Modifier
                     .fillMaxSize()
                     .blur(64.dp)
-                    .alpha(0.24f)
+                    .alpha(if (glassPalette.isLight) 0.14f else 0.24f)
             } else {
                 Modifier
                     .fillMaxSize()
-                    .alpha(0.12f)
+                    .alpha(if (glassPalette.isLight) 0.08f else 0.12f)
             }
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
@@ -132,26 +128,42 @@ fun AmbientGlassBackground(
             )
         }
 
-        // Ambient ice-blue / dynamic glow orbs
+        // Faint precision dot grid + ambient liquid orbs
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val spacing = 26.dp.toPx()
+            val dotRadius = 1.15.dp.toPx()
+            var x = spacing * 0.5f
+            while (x < size.width) {
+                var y = spacing * 0.5f
+                while (y < size.height) {
+                    drawCircle(
+                        color = glassPalette.dotColor,
+                        radius = dotRadius,
+                        center = Offset(x, y)
+                    )
+                    y += spacing
+                }
+                x += spacing
+            }
+
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        animatedOrb.copy(alpha = 0.24f),
-                        animatedOrb.copy(alpha = 0.06f),
+                        animatedOrb.copy(alpha = if (glassPalette.isLight) 0.18f else 0.26f),
+                        animatedOrb.copy(alpha = 0.05f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.18f, size.height * 0.12f),
+                    center = Offset(size.width * 0.18f, size.height * 0.14f),
                     radius = size.width * 0.72f
                 ),
                 radius = size.width * 0.72f,
-                center = Offset(size.width * 0.18f, size.height * 0.12f)
+                center = Offset(size.width * 0.18f, size.height * 0.14f)
             )
 
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        glassPalette.accent.copy(alpha = 0.17f),
+                        glassPalette.accent.copy(alpha = if (glassPalette.isLight) 0.12f else 0.18f),
                         glassPalette.accentSecondary.copy(alpha = 0.04f),
                         Color.Transparent
                     ),
@@ -163,20 +175,21 @@ fun AmbientGlassBackground(
             )
         }
 
-        // Deep scrim for legibility
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ReetColors.DeepNavy.copy(alpha = 0.35f),
-                            ReetColors.DeepNavy.copy(alpha = 0.58f),
-                            ReetColors.DeepNavy.copy(alpha = 0.86f)
+        if (!glassPalette.isLight) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0x450B0E17),
+                                Color(0x700B0E17),
+                                Color(0xB806080E)
+                            )
                         )
                     )
-                )
-        )
+            )
+        }
 
         content()
     }
@@ -187,51 +200,24 @@ fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(22.dp),
     highlighted: Boolean = false,
+    tintColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val glassPalette = LocalReetGlassPalette.current
-    val borderBrush = if (highlighted) {
-        Brush.linearGradient(
-            colors = listOf(
-                glassPalette.accent.copy(alpha = 0.55f),
-                Color.White.copy(alpha = 0.16f),
-                glassPalette.accentSecondary.copy(alpha = 0.30f)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.24f),
-                Color.White.copy(alpha = 0.07f),
-                Color.White.copy(alpha = 0.14f)
-            )
-        )
+    val cornerRadius = when (shape) {
+        is RoundedCornerShape -> 22.dp
+        else -> 22.dp
     }
-
-    val fillBrush = if (highlighted) {
-        Brush.verticalGradient(
-            colors = listOf(
-                glassPalette.accent.copy(alpha = 0.16f),
-                Color.White.copy(alpha = 0.07f)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.12f),
-                Color.White.copy(alpha = 0.05f)
-            )
-        )
-    }
-
-    val baseModifier = modifier
-        .clip(shape)
-        .background(fillBrush)
-        .border(BorderStroke(1.dp, borderBrush), shape)
-        .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
-
-    Box(modifier = baseModifier, content = content)
+    LiquidGlassSurface(
+        modifier = modifier,
+        cornerRadius = cornerRadius,
+        tintColor = tintColor,
+        tintAlpha = if (tintColor != null) 0.22f else 0.10f,
+        highlighted = highlighted,
+        elevation = if (highlighted) 12.dp else 8.dp,
+        onClick = onClick,
+        content = content
+    )
 }
 
 @Composable
@@ -243,22 +229,12 @@ fun GlassIconButton(
     content: @Composable () -> Unit
 ) {
     val glassPalette = LocalReetGlassPalette.current
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(
-                if (highlighted) glassPalette.accent.copy(alpha = 0.22f)
-                else Color.White.copy(alpha = 0.10f)
-            )
-            .border(
-                width = 1.dp,
-                color = if (highlighted) glassPalette.accent.copy(alpha = 0.55f)
-                else Color.White.copy(alpha = 0.18f),
-                shape = CircleShape
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    JellyGlassButton(
+        onClick = onClick,
+        modifier = modifier.size(size),
+        cornerRadius = size / 2f,
+        tintColor = if (highlighted) glassPalette.accent else Color.White,
+        highlighted = highlighted
     ) {
         content()
     }
@@ -281,7 +257,7 @@ fun ReetBrandEmblem(
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White,
+                        if (glassPalette.isLight) glassPalette.accent else Color.White,
                         glassPalette.accent,
                         glassPalette.accentSecondary
                     )
@@ -313,7 +289,7 @@ fun SongArtwork(
                     )
                 )
             )
-            .border(1.dp, Color.White.copy(alpha = 0.14f), shape),
+            .border(1.dp, Color.White.copy(alpha = 0.20f), shape),
         contentAlignment = Alignment.Center
     ) {
         if (song != null) {
@@ -346,7 +322,7 @@ private fun FallbackArtworkContent(accent: Color) {
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.22f),
+                        accent.copy(alpha = 0.28f),
                         Color(0xFF09162E),
                         Color(0xFF040A17)
                     )
@@ -357,7 +333,7 @@ private fun FallbackArtworkContent(accent: Color) {
         Icon(
             imageVector = Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = accent.copy(alpha = 0.85f),
+            tint = accent.copy(alpha = 0.90f),
             modifier = Modifier.fillMaxSize(0.42f)
         )
     }
@@ -375,10 +351,11 @@ fun SongListRow(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val glassPalette = LocalReetGlassPalette.current
-    GlassCard(
+    LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 20.dp,
         highlighted = isPlayingNow,
+        elevation = if (isPlayingNow) 12.dp else 6.dp,
         onClick = onClick
     ) {
         Row(
@@ -391,13 +368,13 @@ fun SongListRow(
                 SongArtwork(
                     song = song,
                     modifier = Modifier.size(52.dp),
-                    cornerRadius = 12.dp
+                    cornerRadius = 13.dp
                 )
                 if (isPlayingNow) {
                     Box(
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(13.dp))
                             .background(Color.Black.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -417,7 +394,7 @@ fun SongListRow(
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (isPlayingNow) glassPalette.accent else ReetColors.TextPrimary,
+                    color = if (isPlayingNow) glassPalette.accent else glassPalette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -425,7 +402,7 @@ fun SongListRow(
                 Text(
                     text = "${song.artist} • ${song.album}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextSecondary,
+                    color = glassPalette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -448,7 +425,7 @@ fun SongListRow(
                     Text(
                         text = formatDuration(song.durationMs),
                         style = MaterialTheme.typography.labelSmall,
-                        color = ReetColors.TextMuted
+                        color = glassPalette.textMuted
                     )
                 }
             }
@@ -460,7 +437,7 @@ fun SongListRow(
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favorite",
-                        tint = if (isFavorite) ReetColors.RoseFavorite else ReetColors.TextMuted,
+                        tint = if (isFavorite) ReetColors.RoseFavorite else glassPalette.textMuted,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -468,7 +445,7 @@ fun SongListRow(
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "Song options",
-                        tint = ReetColors.TextSecondary,
+                        tint = glassPalette.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -497,13 +474,13 @@ fun GlassSectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = ReetColors.TextPrimary
+                color = glassPalette.textPrimary
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextMuted
+                    color = glassPalette.textMuted
                 )
             }
         }
@@ -543,22 +520,23 @@ fun EmptyLibraryCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (isScanning) {
-                CircularProgressIndicator(
-                    color = glassPalette.accent,
-                    modifier = Modifier.size(44.dp),
-                    strokeWidth = 3.dp
+                MetaballLiquidLoader(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    isActive = true
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "Scanning Your Offline Library",
                     style = MaterialTheme.typography.titleMedium,
-                    color = ReetColors.TextPrimary
+                    color = glassPalette.textPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Reading local MP3, FLAC, WAV, AAC, OGG, and M4A tracks...",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextSecondary,
+                    color = glassPalette.textSecondary,
                     textAlign = TextAlign.Center
                 )
             } else if (!hasPermission) {
@@ -572,27 +550,29 @@ fun EmptyLibraryCard(
                 Text(
                     text = "Storage Permission Needed",
                     style = MaterialTheme.typography.titleMedium,
-                    color = ReetColors.TextPrimary
+                    color = glassPalette.textPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Allow Reet Music to read local audio files stored on your device. Everything stays 100% offline.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextSecondary,
+                    color = glassPalette.textSecondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(18.dp))
-                Surface(
+                JellyGlassButton(
                     onClick = onRequestPermission,
-                    shape = RoundedCornerShape(16.dp),
-                    color = glassPalette.accent
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(46.dp),
+                    cornerRadius = 23.dp,
+                    tintColor = glassPalette.accent
                 ) {
                     Text(
                         text = "Grant Audio Access",
                         style = MaterialTheme.typography.labelMedium,
-                        color = ReetColors.DeepNavy,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                        color = glassPalette.textPrimary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             } else {
@@ -606,26 +586,25 @@ fun EmptyLibraryCard(
                 Text(
                     text = "No Offline Audio Found",
                     style = MaterialTheme.typography.titleMedium,
-                    color = ReetColors.TextPrimary
+                    color = glassPalette.textPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Add MP3, FLAC, WAV, AAC, OGG, or M4A files to your phone storage, or check excluded folders in Settings.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ReetColors.TextSecondary,
+                    color = glassPalette.textSecondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(18.dp))
-                Surface(
+                JellyGlassButton(
                     onClick = onRescan,
-                    shape = RoundedCornerShape(16.dp),
-                    color = glassPalette.accent.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, glassPalette.accent.copy(alpha = 0.6f))
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(46.dp),
+                    cornerRadius = 23.dp,
+                    tintColor = glassPalette.accent
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
@@ -636,7 +615,8 @@ fun EmptyLibraryCard(
                         Text(
                             text = "Scan Music Library",
                             style = MaterialTheme.typography.labelMedium,
-                            color = glassPalette.accent
+                            color = glassPalette.textPrimary,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
