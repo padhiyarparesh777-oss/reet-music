@@ -1,0 +1,2 @@
+-keep class com.reetmusic.player.data.local.db.** { *; }
+-dontwarn org.bouncycastle.**

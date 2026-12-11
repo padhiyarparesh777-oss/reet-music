@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Reet Music</string>
+    <string name="app_tagline">Feel Every Beat. Your Music, Your World.</string>
+    <string name="notification_channel_name">Reet Music Playback</string>
+    <string name="notification_channel_description">Controls for offline audio playback</string>
+</resources>
