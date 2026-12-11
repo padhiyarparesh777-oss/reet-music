@@ -210,6 +210,7 @@ fun LiquidGlassSurface(
     tintAlpha: Float = 0.12f,
     highlighted: Boolean = false,
     elevation: Dp = 10.dp,
+    contentAlignment: Alignment = Alignment.TopStart,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -256,7 +257,7 @@ fun LiquidGlassSurface(
         .then(shaderModifier)
         .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
 
-    Box(modifier = finalMod, content = content)
+    Box(modifier = finalMod, contentAlignment = contentAlignment, content = content)
 }
 
 /**
